@@ -1,0 +1,15 @@
+app/node_modules/
+app/dist/
+app/server-dist/
+app/.npm-cache/
+app/.env
+app/*.log
+app/server-live.*.log
+app/vite*.log
+.pnpm-store/
+outputs/
+.agents/
+.codex/
+.codex-remote-attachments/
+work/
+Thumbs.db

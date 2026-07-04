@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: tinydreamlab-connect4-api
+    runtime: node
+    rootDir: app
+    buildCommand: npm install && npm run build:server
+    startCommand: npm start
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: 20
+      - key: CLIENT_ORIGIN
+        value: https://games.tinydreamlab.com

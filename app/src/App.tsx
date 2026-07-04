@@ -51,7 +51,6 @@ const HUMAN_PLAYER = PLAYER_A;
 const AI_PLAYER = PLAYER_B;
 
 type AppEnv = {
-  BASE_URL?: string;
   VITE_SOCKET_URL?: string;
 };
 
@@ -95,13 +94,13 @@ type PendingDrop = {
   move: Move;
 };
 
-function appEnv(): AppEnv {
-  const meta = import.meta as ImportMeta & { env?: AppEnv };
-  return meta.env ?? {};
-}
-
 function assetUrl(path: string): string {
-  const base = appEnv().BASE_URL ?? "/";
+  const base =
+    import.meta.env.BASE_URL !== "/"
+      ? import.meta.env.BASE_URL
+      : window.location.pathname.startsWith("/connect4")
+        ? "/connect4/"
+        : "/";
   const normalizedBase = base.endsWith("/") ? base : `${base}/`;
   return `${normalizedBase}${path.replace(/^\/+/, "")}`;
 }
@@ -139,8 +138,14 @@ function formatDuration(seconds: number): string {
 }
 
 function onlineServerUrl(): string {
-  return appEnv().VITE_SOCKET_URL ?? `${window.location.protocol}//${window.location.hostname}:3001`;
+  return (
+    (import.meta.env as AppEnv).VITE_SOCKET_URL ??
+    `${window.location.protocol}//${window.location.hostname}:3001`
+  );
 }
+
+const ONLINE_SERVER_UNAVAILABLE_MESSAGE =
+  "暫時未能連接線上對戰伺服器。線上對戰要等後端 API 上線後才可使用。";
 
 function normalizeRoomCodeInput(value: string): string {
   return value.trim().toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6);
@@ -423,7 +428,7 @@ export function App() {
   function connectOnlineSocket(): Socket {
     if (socketRef.current) return socketRef.current;
 
-    const socket = io(onlineServerUrl());
+    const socket = io(onlineServerUrl(), { timeout: 5000 });
     socketRef.current = socket;
 
     socket.on("connect", () => {
@@ -442,6 +447,13 @@ export function App() {
       if (onlineReconnectRef.current) {
         setOnlineInfo("連線暫時中斷，正在嘗試重新連線。");
       }
+    });
+
+    socket.on("connect_error", () => {
+      setOnlineConnected(false);
+      setOnlineInfo("");
+      setOnlineError(ONLINE_SERVER_UNAVAILABLE_MESSAGE);
+      setNotice(ONLINE_SERVER_UNAVAILABLE_MESSAGE);
     });
 
     socket.on("online:joined", (payload: OnlineJoinedPayload) => {

@@ -4,6 +4,7 @@ const appRoot = new URL("../", import.meta.url);
 const distRoot = new URL("dist/", appRoot);
 
 process.env.VITE_BASE_PATH = "/connect4/";
+process.env.VITE_SOCKET_URL ??= "https://connect4-api.tinydreamlab.com";
 
 await rm(distRoot, { recursive: true, force: true });
 

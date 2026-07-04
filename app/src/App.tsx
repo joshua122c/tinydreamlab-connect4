@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import { io, type Socket } from "socket.io-client";
 import {
   FaCog,
   FaCopy,
@@ -81,6 +80,32 @@ type OnlineJoinedPayload = {
   player: Player;
 };
 
+type OnlineEventPayloads = {
+  connect: undefined;
+  disconnect: undefined;
+  connect_error: undefined;
+  "online:joined": OnlineJoinedPayload;
+  "online:room-state": OnlineRoomState;
+  "online:error": string;
+  "online:peer-left": { name?: string };
+};
+
+type OnlineEventName = keyof OnlineEventPayloads;
+
+type OnlineSocket = {
+  on<EventName extends OnlineEventName>(
+    event: EventName,
+    handler: (payload: OnlineEventPayloads[EventName]) => void,
+  ): void;
+  emit(event: string, payload?: unknown): void;
+  disconnect(): void;
+};
+
+type OnlineSocketMessage = {
+  event: string;
+  payload?: unknown;
+};
+
 type PlayerProfile = {
   side: "A" | "B";
   fallbackName: string;
@@ -144,8 +169,91 @@ function onlineServerUrl(): string {
   );
 }
 
+function onlineSocketUrl(options: { name: string; roomCode?: string }): string {
+  const url = new URL(onlineServerUrl());
+  url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
+  url.pathname = "/ws";
+  url.search = "";
+  url.searchParams.set("name", options.name);
+  if (options.roomCode) url.searchParams.set("roomCode", options.roomCode);
+  return url.toString();
+}
+
 const ONLINE_SERVER_UNAVAILABLE_MESSAGE =
   "線上對戰伺服器尚未上線，暫時不能建立房間。單人遊戲和雙人對戰可正常使用。";
+
+class BrowserOnlineSocket implements OnlineSocket {
+  private readonly ws: WebSocket;
+  private readonly handlers: Partial<Record<OnlineEventName, Set<(payload: unknown) => void>>> = {};
+  private readonly queuedMessages: OnlineSocketMessage[] = [];
+  private closedByClient = false;
+
+  constructor(url: string) {
+    this.ws = new WebSocket(url);
+
+    this.ws.addEventListener("open", () => {
+      this.emitLocal("connect", undefined);
+      while (this.queuedMessages.length > 0 && this.ws.readyState === WebSocket.OPEN) {
+        const message = this.queuedMessages.shift();
+        if (message) this.ws.send(JSON.stringify(message));
+      }
+    });
+
+    this.ws.addEventListener("message", (event) => {
+      if (typeof event.data !== "string") return;
+
+      try {
+        const message = JSON.parse(event.data) as OnlineSocketMessage;
+        if (typeof message.event === "string") {
+          this.emitLocal(message.event as OnlineEventName, message.payload);
+        }
+      } catch {
+        this.emitLocal("online:error", "收到無法讀取的線上對戰訊息。");
+      }
+    });
+
+    this.ws.addEventListener("close", () => {
+      this.emitLocal("disconnect", undefined);
+    });
+
+    this.ws.addEventListener("error", () => {
+      if (!this.closedByClient) this.emitLocal("connect_error", undefined);
+    });
+  }
+
+  on<EventName extends OnlineEventName>(
+    event: EventName,
+    handler: (payload: OnlineEventPayloads[EventName]) => void,
+  ): void {
+    this.handlers[event] ??= new Set();
+    this.handlers[event]?.add(handler as (payload: unknown) => void);
+  }
+
+  emit(event: string, payload?: unknown): void {
+    const message = { event, payload };
+
+    if (this.ws.readyState === WebSocket.OPEN) {
+      this.ws.send(JSON.stringify(message));
+      return;
+    }
+
+    if (this.ws.readyState === WebSocket.CONNECTING) {
+      this.queuedMessages.push(message);
+    }
+  }
+
+  disconnect(): void {
+    this.closedByClient = true;
+    this.queuedMessages.length = 0;
+    if (this.ws.readyState === WebSocket.OPEN || this.ws.readyState === WebSocket.CONNECTING) {
+      this.ws.close(1000, "client left room");
+    }
+  }
+
+  private emitLocal(event: OnlineEventName, payload: unknown): void {
+    this.handlers[event]?.forEach((handler) => handler(payload));
+  }
+}
 
 function normalizeRoomCodeInput(value: string): string {
   return value.trim().toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6);
@@ -234,7 +342,7 @@ export function App() {
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const dropTimerRef = useRef<number | null>(null);
   const aiTimerRef = useRef<number | null>(null);
-  const socketRef = useRef<Socket | null>(null);
+  const socketRef = useRef<OnlineSocket | null>(null);
   const onlineReconnectRef = useRef<{ roomCode: string; name: string } | null>(null);
   const completedGameKeyRef = useRef<string | null>(null);
 
@@ -425,21 +533,16 @@ export function App() {
     setScreen("game");
   }
 
-  function connectOnlineSocket(): Socket {
+  function connectOnlineSocket(options: { name: string; roomCode?: string }): OnlineSocket {
     if (socketRef.current) return socketRef.current;
 
-    const socket = io(onlineServerUrl(), { timeout: 5000 });
+    const socket = new BrowserOnlineSocket(onlineSocketUrl(options));
     socketRef.current = socket;
 
     socket.on("connect", () => {
       setOnlineConnected(true);
       setOnlineError("");
       setOnlineInfo((current) => (current.includes("連線暫時中斷") ? "已重新連線。" : current));
-
-      const reconnectTarget = onlineReconnectRef.current;
-      if (reconnectTarget) {
-        socket.emit("online:join-room", reconnectTarget);
-      }
     });
 
     socket.on("disconnect", () => {
@@ -484,6 +587,9 @@ export function App() {
 
   function prepareOnlineSession() {
     clearGameTimers();
+    socketRef.current?.disconnect();
+    socketRef.current = null;
+    onlineReconnectRef.current = null;
     setGameMode("online");
     setGame(resetGame());
     setPendingDrop(null);
@@ -493,6 +599,7 @@ export function App() {
     setOnlineInfo("");
     setOnlineRoom(null);
     setOnlinePlayer(null);
+    setOnlineConnected(false);
     completedGameKeyRef.current = null;
     setGameStartedAt(Date.now());
     setElapsedSeconds(0);
@@ -500,8 +607,7 @@ export function App() {
 
   function createOnlineRoom() {
     prepareOnlineSession();
-    const socket = connectOnlineSocket();
-    socket.emit("online:create-room", { name: playerAName });
+    connectOnlineSocket({ name: playerAName });
     setOnlineInfo("正在建立線上房間。");
     setNotice("正在建立線上房間。");
     setScreen("online");
@@ -516,8 +622,7 @@ export function App() {
 
     prepareOnlineSession();
     setOnlineRoomCodeInput(roomCode);
-    const socket = connectOnlineSocket();
-    socket.emit("online:join-room", { roomCode, name: playerAName });
+    connectOnlineSocket({ roomCode, name: playerAName });
     setOnlineInfo("正在加入線上房間。");
     setNotice("正在加入線上房間。");
     setScreen("online");

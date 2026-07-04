@@ -6,7 +6,7 @@
 https://games.tinydreamlab.com/connect4
 ```
 
-## 1. 先部署後端
+## 1. 先跑部署前檢查
 
 部署前，在 `app` 資料夾先跑：
 
@@ -14,52 +14,24 @@ https://games.tinydreamlab.com/connect4
 npm run deploy:check
 ```
 
-建議服務：Render / Railway / Fly.io。
+## 2. 部署線上對戰 API
 
-後端設定：
+線上對戰 API 使用 Cloudflare Worker + Durable Object。
 
-```text
-Root Directory: app
-Build Command: npm run build:server
-Start Command: npm start
-Health Check Path: /health
-Node Version: 20+
+```bash
+npx wrangler deploy --config wrangler.connect4-api.jsonc
 ```
-
-後端環境變數：
-
-```text
-CLIENT_ORIGIN=https://games.tinydreamlab.com
-```
-
-大部分部署平台會自動提供 `PORT`，不用手動填。只有平台要求時才填 `PORT`。
 
 部署完成後，確認：
 
 ```text
-https://你的後端網址/health
+https://connect4-api.tinydreamlab.com/health
 ```
 
 應回傳：
 
 ```json
-{ "ok": true }
-```
-
-## 2. 設定後端子網域
-
-在 Cloudflare DNS 加：
-
-```text
-Type: CNAME
-Name: connect4-api
-Target: 後端平台提供的網域
-```
-
-確認：
-
-```text
-https://connect4-api.tinydreamlab.com/health
+{ "ok": true, "runtime": "cloudflare-workers" }
 ```
 
 ## 3. 部署前端到 Cloudflare Pages
@@ -80,6 +52,8 @@ Custom Domain: games.tinydreamlab.com
 ```text
 VITE_SOCKET_URL=https://connect4-api.tinydreamlab.com
 ```
+
+目前 `npm run build:connect4` 已預設使用這個 API 網址。
 
 ## 4. 上線後測試
 

@@ -9,7 +9,19 @@ npm run dev
 npm run server
 ```
 
-預設前端是 `http://127.0.0.1:5173`，線上對戰伺服器是 `http://localhost:3001`。
+預設前端是 `http://127.0.0.1:5173`。
+
+正式線上對戰目前使用 Cloudflare Worker + Durable Object：
+
+```text
+https://connect4-api.tinydreamlab.com
+```
+
+本機開發如果要測試線上對戰，可在 `.env` 設定：
+
+```text
+VITE_SOCKET_URL=https://connect4-api.tinydreamlab.com
+```
 
 ## 手機同 Wi-Fi 測試
 
@@ -33,17 +45,11 @@ http://192.168.x.x:5174
 前端需要：
 
 ```text
-VITE_SOCKET_URL=https://你的後端網址
+VITE_SOCKET_URL=https://connect4-api.tinydreamlab.com
 VITE_BASE_PATH=/connect4/
 ```
 
-後端需要：
-
-```text
-CLIENT_ORIGIN=https://games.tinydreamlab.com
-```
-
-本機測試可把 `CLIENT_ORIGIN` 設為 `*`。正式上線建議填前端正式網址。大部分部署平台會自動提供 `PORT`，只有平台要求時才需要手動填。
+Cloudflare Worker 後端不需要 `PORT` 或 `CLIENT_ORIGIN`。
 
 ## 目標網址
 
@@ -61,7 +67,7 @@ VITE_BASE_PATH=/connect4/
 
 這會讓 JS/CSS/logo/頭像等資源都從 `/connect4/` 底下載入。
 
-## 建議部署架構
+## 目前部署架構
 
 前端：
 
@@ -69,13 +75,13 @@ VITE_BASE_PATH=/connect4/
 https://games.tinydreamlab.com/connect4
 ```
 
-後端 Socket.IO：
+線上對戰 API：
 
 ```text
 https://connect4-api.tinydreamlab.com
 ```
 
-目前後端是 Node.js + Express + Socket.IO，不能只靠靜態 Pages 託管。最簡單做法是把後端放 Render / Railway / Fly.io，再在 Cloudflare DNS 加一個 `connect4-api` 子網域指向後端平台。
+前端使用 Cloudflare Pages，`/connect4` 子路徑由 route Worker 轉到 Pages 內容。線上對戰 API 使用 Cloudflare Worker + Durable Object，負責房間、WebSocket 即時同步、回合、勝負、悔棋、投降與再來一局。
 
 ## 前端部署到 Cloudflare Pages
 
@@ -124,50 +130,30 @@ https://games.tinydreamlab.com/connect4/*
 npx wrangler deploy --config wrangler.connect4-route.jsonc
 ```
 
-## 後端部署
+## 線上對戰 API 部署
 
-建議平台：Render / Railway / Fly.io。
-
-設定：
+Cloudflare Worker 設定檔：
 
 ```text
-Root Directory: app
-Build Command: npm run build:server
-Start Command: npm start
-Health Check Path: /health
-Node Version: 20+
-Environment Variables: PORT, CLIENT_ORIGIN
+app/wrangler.connect4-api.jsonc
 ```
 
-`CLIENT_ORIGIN` 要填前端正式網址，例如：
+部署指令：
 
-```text
-CLIENT_ORIGIN=https://games.tinydreamlab.com
+```bash
+npx wrangler deploy --config wrangler.connect4-api.jsonc
 ```
 
-專案根目錄已加入 `render.yaml`，可作為 Render Blueprint 範本：
+部署後檢查：
 
 ```text
-Service name: tinydreamlab-connect4-api
-Root Directory: app
-Build Command: npm install && npm run build:server
-Start Command: npm start
-Health Check Path: /health
+https://connect4-api.tinydreamlab.com/health
 ```
 
-後端部署完成後，可在 Cloudflare DNS 設定：
+應回傳：
 
-```text
-Type: CNAME
-Name: connect4-api
-Target: 後端平台提供的網域
-Proxy: 依後端平台要求設定
-```
-
-前端的 `VITE_SOCKET_URL` 要填：
-
-```text
-https://connect4-api.tinydreamlab.com
+```json
+{ "ok": true, "runtime": "cloudflare-workers" }
 ```
 
 ## 上線後檢查

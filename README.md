@@ -23,10 +23,11 @@ https://connect4-api.tinydreamlab.com
 ```text
 app/                 前端與後端主程式
 app/src/             React 遊戲畫面與遊戲邏輯
-app/server/          Socket.IO 線上對戰後端
+app/cloudflare/      Cloudflare Pages route 與線上對戰 Worker
+app/server/          本機 Node 後端參考程式
 app/tests/           核心邏輯測試
 app/scripts/         建置與部署檢查腳本
-render.yaml          Render 後端部署範本
+render.yaml          舊版 Node 後端部署範本
 ```
 
 ## 本機啟動
@@ -36,15 +37,15 @@ render.yaml          Render 後端部署範本
 ```bash
 npm install
 npm run dev
-npm run server
 ```
 
 手機同 Wi-Fi 測試：
 
 ```bash
 npm run dev:lan
-npm run server
 ```
+
+正式線上對戰 API 使用 `https://connect4-api.tinydreamlab.com`。本機開發如要測試線上對戰，可在 `app/.env` 設定 `VITE_SOCKET_URL=https://connect4-api.tinydreamlab.com`。
 
 ## 部署前檢查
 

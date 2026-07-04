@@ -184,6 +184,9 @@ export class Connect4Room extends DurableObject {
         room.pendingUndo = null;
       }
 
+      room.pendingUndo = null;
+      room.game = createInitialGameState(room.startingPlayer);
+
       await this.saveRoom(room);
 
       for (const socket of this.openSockets()) {

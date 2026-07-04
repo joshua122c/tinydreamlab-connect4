@@ -1388,6 +1388,47 @@ input:focus {
   }
 }
 
+@media (hover: none) and (pointer: coarse) {
+  .app-shell {
+    width: min(100vw, 520px);
+  }
+
+  .app-shell.screen-game {
+    padding-bottom: max(18px, env(safe-area-inset-bottom));
+  }
+}
+
+@media (hover: none) and (pointer: coarse) and (min-height: 760px) and (max-width: 520px) {
+  .screen-game .logo-wrap {
+    margin-bottom: 10px;
+  }
+
+  .screen-game .score-row {
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .screen-game .turn-banner {
+    width: min(100%, 340px);
+    min-height: 70px;
+    margin-bottom: 14px;
+  }
+
+  .screen-game .board-shell {
+    margin: 20px 0 16px;
+  }
+
+  .screen-game .status-card {
+    min-height: 66px;
+    margin-bottom: 13px;
+  }
+
+  .screen-game .action-button {
+    min-height: 60px;
+    font-size: clamp(15px, 4.1vw, 18px);
+  }
+}
+
 html.touch-desktop-viewport body {
   min-width: 0;
   padding: 0;
@@ -1489,6 +1530,144 @@ html.touch-desktop-viewport .home-player-chips span {
 
 html.touch-desktop-viewport .quick-links {
   margin-top: 16px;
+}
+
+html.touch-desktop-viewport .screen-game .score-row {
+  grid-template-columns: minmax(0, 1fr) 118px minmax(0, 1fr);
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+html.touch-desktop-viewport .screen-game .player-badge {
+  grid-template-columns: 70px minmax(0, 1fr);
+  min-height: 98px;
+  padding: 10px 14px 10px 9px;
+  border-width: 5px;
+  border-radius: 28px;
+}
+
+html.touch-desktop-viewport .screen-game .player-badge img {
+  width: 70px;
+  height: 70px;
+}
+
+html.touch-desktop-viewport .screen-game .player-badge strong {
+  font-size: 24px;
+}
+
+html.touch-desktop-viewport .screen-game .player-badge span {
+  margin-top: 8px;
+  font-size: 20px;
+}
+
+html.touch-desktop-viewport .screen-game .player-badge i {
+  width: 20px;
+  height: 20px;
+}
+
+html.touch-desktop-viewport .screen-game .timer-badge {
+  min-height: 104px;
+  border-width: 5px;
+  border-radius: 28px;
+}
+
+html.touch-desktop-viewport .screen-game .timer-badge svg {
+  font-size: 25px;
+}
+
+html.touch-desktop-viewport .screen-game .timer-badge strong {
+  font-size: 52px;
+}
+
+html.touch-desktop-viewport .screen-game .timer-badge span {
+  font-size: 20px;
+}
+
+html.touch-desktop-viewport .screen-game .turn-banner {
+  grid-template-columns: 66px minmax(0, 1fr);
+  width: min(100%, 540px);
+  min-height: 104px;
+  margin-bottom: 26px;
+  padding: 16px 20px;
+  border-width: 4px;
+  border-radius: 24px;
+}
+
+html.touch-desktop-viewport .screen-game .disc-mini {
+  width: 52px;
+  height: 52px;
+}
+
+html.touch-desktop-viewport .screen-game .turn-banner strong {
+  font-size: 29px;
+}
+
+html.touch-desktop-viewport .screen-game .turn-banner p {
+  font-size: 21px;
+}
+
+html.touch-desktop-viewport .screen-game .board-shell {
+  --board-gap: 13px;
+  margin: 34px 0 26px;
+  padding: 13px;
+  border-width: 5px;
+  border-radius: 24px;
+}
+
+html.touch-desktop-viewport .screen-game .preview-slot {
+  min-height: 54px;
+}
+
+html.touch-desktop-viewport .screen-game .drop-arrow,
+html.touch-desktop-viewport .screen-game .drop-arrow svg {
+  width: 64px;
+  height: 64px;
+}
+
+html.touch-desktop-viewport .screen-game .status-card {
+  grid-template-columns: 76px minmax(0, 1fr);
+  gap: 16px;
+  min-height: 98px;
+  margin: 0 10px 20px;
+  padding: 16px 18px;
+  border-width: 4px;
+  border-radius: 22px;
+}
+
+html.touch-desktop-viewport .screen-game .status-icon {
+  width: 66px;
+  height: 66px;
+  border-radius: 20px;
+  font-size: 35px;
+}
+
+html.touch-desktop-viewport .screen-game .status-card strong {
+  font-size: 27px;
+}
+
+html.touch-desktop-viewport .screen-game .status-card p {
+  font-size: 20px;
+}
+
+html.touch-desktop-viewport .screen-game .action-row {
+  gap: 16px;
+}
+
+html.touch-desktop-viewport .screen-game .action-button {
+  min-height: 84px;
+  border-radius: 22px;
+  font-size: 27px;
+}
+
+html.touch-desktop-viewport .screen-game .action-button svg {
+  font-size: 32px;
+}
+
+html.touch-desktop-viewport .screen-game .leave-button {
+  min-height: 54px;
+  padding: 10px 18px;
+  border-radius: 999px;
+  font-size: 19px;
 }
 
 @media (max-width: 370px) {

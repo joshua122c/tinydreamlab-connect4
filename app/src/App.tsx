@@ -654,7 +654,7 @@ export function App() {
 
     socket.on("online:peer-left", (payload: { name?: string }) => {
       const name = displayName(payload.name ?? "", "對方");
-      const message = `${name} 已離開房間，等待另一位玩家加入。`;
+      const message = `${name} 已離開房間，本局已結束。可分享房間碼等待新對手加入。`;
       setOnlineInfo(message);
       setNotice(message);
     });
@@ -721,6 +721,15 @@ export function App() {
     setHoverColumn(null);
     setNotice("已離開線上房間。");
     setScreen(nextScreen);
+  }
+
+  function goHome() {
+    if (gameMode === "online" && (onlineRoom || socketRef.current)) {
+      leaveOnlineRoom("home");
+      return;
+    }
+
+    setScreen("home");
   }
 
   function submitOnlineMove(column: number) {
@@ -1030,7 +1039,7 @@ export function App() {
   function renderTopNav() {
     return (
       <div className="top-nav">
-        <button type="button" onClick={() => setScreen("home")}>
+        <button type="button" onClick={goHome}>
           <FaHome /> 首頁
         </button>
         <button type="button" onClick={() => setScreen("game")}>
@@ -1159,7 +1168,7 @@ export function App() {
               <button type="button" className="yellow-action" onClick={() => setScreen("records")}>
                 <FaHistory /> 查看紀錄
               </button>
-              <button type="button" className="red-action" onClick={() => setScreen("home")}>
+              <button type="button" className="red-action" onClick={goHome}>
                 <FaHome /> 返回首頁
               </button>
             </div>
@@ -1554,7 +1563,7 @@ export function App() {
   }
 
   return (
-    <main className="app-shell">
+    <main className={`app-shell screen-${screen} mode-${gameMode}`}>
       {screen === "home" && renderHome()}
       {screen === "localSetup" && renderLocalSetup()}
       {screen === "aiSetup" && renderAiSetup()}
@@ -1566,7 +1575,7 @@ export function App() {
         <button
           type="button"
           className="leave-button"
-          onClick={() => (gameMode === "online" ? leaveOnlineRoom("home") : setScreen("home"))}
+          onClick={goHome}
         >
           <FaSignOutAlt /> 首頁
         </button>

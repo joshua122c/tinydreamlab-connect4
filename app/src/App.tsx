@@ -119,6 +119,18 @@ type PendingDrop = {
   move: Move;
 };
 
+function animatedMoveFromSync(previousGame: GameState, nextGame: GameState): Move | null {
+  if (nextGame.history.length !== previousGame.history.length + 1) return null;
+
+  const move = nextGame.history[nextGame.history.length - 1];
+  const preview = dropDisc(previousGame.board, move.column, move.player);
+  if (!preview) return null;
+
+  return preview.move.row === move.row && preview.move.column === move.column && preview.move.player === move.player
+    ? move
+    : null;
+}
+
 function assetUrl(path: string): string {
   const base =
     import.meta.env.BASE_URL !== "/"
@@ -345,6 +357,8 @@ export function App() {
   const socketRef = useRef<OnlineSocket | null>(null);
   const onlineReconnectRef = useRef<{ roomCode: string; name: string } | null>(null);
   const completedGameKeyRef = useRef<string | null>(null);
+  const gameRef = useRef(game);
+  const pendingDropRef = useRef<PendingDrop | null>(pendingDrop);
 
   const playerAName = displayName(playerAInput, "玩家 A");
   const playerBName = displayName(playerBInput, "玩家 B");
@@ -390,6 +404,14 @@ export function App() {
   useEffect(() => {
     saveMatchRecords(records);
   }, [records]);
+
+  useEffect(() => {
+    gameRef.current = game;
+  }, [game]);
+
+  useEffect(() => {
+    pendingDropRef.current = pendingDrop;
+  }, [pendingDrop]);
 
   useEffect(() => {
     return () => {
@@ -514,21 +536,75 @@ export function App() {
     return "本局已完成判定勝負。";
   }
 
+  function onlineRoomPlayerName(room: OnlineRoomState, player: Player): string {
+    return room.players.find((item) => item.player === player)?.name ?? playerName(player);
+  }
+
+  function onlineResultNotice(room: OnlineRoomState, finalGame: GameState): string {
+    if (finalGame.status === "draw") return "棋盤已滿，本局平手。";
+    if (finalGame.status === "surrendered" && finalGame.surrenderedBy) {
+      return `${onlineRoomPlayerName(room, finalGame.surrenderedBy)} 投降，${onlineRoomPlayerName(
+        room,
+        finalGame.winner ?? PLAYER_A,
+      )} 勝出。`;
+    }
+    if (finalGame.status === "won" && finalGame.winner) {
+      return `${onlineRoomPlayerName(room, finalGame.winner)} 完成四連線，勝出！`;
+    }
+    return `輪到 ${onlineRoomPlayerName(room, finalGame.currentPlayer)}。`;
+  }
+
   function applyOnlineRoomState(room: OnlineRoomState) {
     setOnlineRoom(room);
     setGameMode("online");
-    setGame(room.game);
 
     if (room.players.length < 2) {
+      if (dropTimerRef.current !== null) window.clearTimeout(dropTimerRef.current);
+      dropTimerRef.current = null;
+      pendingDropRef.current = null;
+      gameRef.current = room.game;
+      setPendingDrop(null);
+      setGame(room.game);
       setNotice("房間已建立，等待第二位玩家加入。");
       setScreen("online");
       return;
     }
 
+    const animatedMove = pendingDropRef.current ? null : animatedMoveFromSync(gameRef.current, room.game);
+    if (animatedMove) {
+      if (dropTimerRef.current !== null) window.clearTimeout(dropTimerRef.current);
+
+      const nextPendingDrop = {
+        id: `online-${room.roomCode}-${room.game.history.length}-${animatedMove.column}-${animatedMove.player}`,
+        move: animatedMove,
+      };
+      setPendingDrop(nextPendingDrop);
+      pendingDropRef.current = nextPendingDrop;
+      setHoverColumn(null);
+      setNotice(`${onlineRoomPlayerName(room, animatedMove.player)} 放在第 ${animatedMove.column + 1} 欄。`);
+      setScreen("game");
+
+      dropTimerRef.current = window.setTimeout(() => {
+        dropTimerRef.current = null;
+        pendingDropRef.current = null;
+        gameRef.current = room.game;
+        setPendingDrop(null);
+        setGame(room.game);
+        setNotice(room.pendingUndo ? `${room.pendingUndo.requesterName} 提出悔棋，等待對方回覆。` : onlineResultNotice(room, room.game));
+      }, DISC_FALL_MS);
+      return;
+    }
+
+    if (dropTimerRef.current !== null) window.clearTimeout(dropTimerRef.current);
+    dropTimerRef.current = null;
+    pendingDropRef.current = null;
+    gameRef.current = room.game;
+    setPendingDrop(null);
+    setGame(room.game);
     setNotice(
       room.pendingUndo
         ? `${room.pendingUndo.requesterName} 提出悔棋，等待對方回覆。`
-        : resultNotice(room.game),
+        : onlineResultNotice(room, room.game),
     );
     setScreen("game");
   }
@@ -564,6 +640,7 @@ export function App() {
       setOnlineRoomCodeInput(payload.roomCode);
       onlineReconnectRef.current = { roomCode: payload.roomCode, name: playerAName };
       setOnlineError("");
+      setOnlineInfo("");
     });
 
     socket.on("online:room-state", (room: OnlineRoomState) => {
@@ -1438,11 +1515,6 @@ export function App() {
                 ))}
                 {waitingPlayers.length < 2 && <div className="waiting-slot">等待第二位玩家加入</div>}
               </div>
-              {canSwapFirstPlayer && (
-                <button type="button" className="primary-wide teal-action" onClick={swapFirstPlayer}>
-                  <FaSyncAlt /> 交換先手
-                </button>
-              )}
               <button type="button" className="primary-wide red-action" onClick={() => leaveOnlineRoom("home")}>
                 <FaSignOutAlt /> 離開房間
               </button>

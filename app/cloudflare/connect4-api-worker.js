@@ -204,6 +204,11 @@ export class Connect4Room extends DurableObject {
       return;
     }
 
+    if (this.livePlayers().length < 2) {
+      sendEvent(ws, "online:error", "等待第二位玩家加入後才可交換先手。");
+      return;
+    }
+
     if (room.game.status !== "playing" || room.game.history.length > 0) {
       sendEvent(ws, "online:error", "本局已經開始。");
       return;

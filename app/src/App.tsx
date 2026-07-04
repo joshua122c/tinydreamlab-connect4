@@ -145,7 +145,7 @@ function onlineServerUrl(): string {
 }
 
 const ONLINE_SERVER_UNAVAILABLE_MESSAGE =
-  "暫時未能連接線上對戰伺服器。線上對戰要等後端 API 上線後才可使用。";
+  "線上對戰伺服器尚未上線，暫時不能建立房間。單人遊戲和雙人對戰可正常使用。";
 
 function normalizeRoomCodeInput(value: string): string {
   return value.trim().toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6);

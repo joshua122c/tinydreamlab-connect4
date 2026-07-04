@@ -110,6 +110,20 @@ name: tinydreamlab-connect4
 pages_build_output_dir: ./dist
 ```
 
+若 `games.tinydreamlab.com` 已經指向其他 Pages 專案，可保留原有 DNS，改用
+`wrangler.connect4-route.jsonc` 內的 Worker route，只攔截：
+
+```text
+https://games.tinydreamlab.com/connect4
+https://games.tinydreamlab.com/connect4/*
+```
+
+部署 route Worker：
+
+```bash
+npx wrangler deploy --config wrangler.connect4-route.jsonc
+```
+
 ## 後端部署
 
 建議平台：Render / Railway / Fly.io。

@@ -1,0 +1,19 @@
+{
+  "name": "tinydreamlab-connect4-route",
+  "main": "./cloudflare/connect4-route-worker.js",
+  "compatibility_date": "2026-07-04",
+  "workers_dev": false,
+  "observability": {
+    "enabled": true
+  },
+  "routes": [
+    {
+      "pattern": "games.tinydreamlab.com/connect4",
+      "zone_name": "tinydreamlab.com"
+    },
+    {
+      "pattern": "games.tinydreamlab.com/connect4/*",
+      "zone_name": "tinydreamlab.com"
+    }
+  ]
+}

@@ -1453,8 +1453,6 @@ export function App() {
   }
 
   function renderOnline() {
-    const waitingPlayers = onlineRoom?.players ?? [];
-
     return (
       <>
         <Logo />
@@ -1505,24 +1503,13 @@ export function App() {
                   <FaShareAlt /> 分享連結
                 </button>
               </div>
-              <p className="note">第二位玩家加入後會自動開始。</p>
-              <div className="player-list">
-                {waitingPlayers.map((player) => (
-                  <div key={player.player} className="waiting-slot">
-                    {player.player === PLAYER_A ? "紅色" : "黃色"}
-                    {player.player === onlineRoom.game.currentPlayer ? "先手" : "後手"} · {player.name}
-                  </div>
-                ))}
-                {waitingPlayers.length < 2 && <div className="waiting-slot">等待第二位玩家加入</div>}
-              </div>
+              <div className="waiting-room-status">等待第二位玩家加入</div>
               <button type="button" className="primary-wide red-action" onClick={() => leaveOnlineRoom("home")}>
                 <FaSignOutAlt /> 離開房間
               </button>
               {onlineInfo && <p className="online-info">{onlineInfo}</p>}
               {onlineError && <p className="online-error">{onlineError}</p>}
-              <p className={onlineConnected ? "note" : "online-error"}>
-                {onlineConnected ? "已連線到對戰伺服器。" : "連線暫時中斷，正在嘗試重新連線。"}
-              </p>
+              {!onlineConnected && <p className="online-error">連線暫時中斷，正在嘗試重新連線。</p>}
             </>
           )}
         </section>
